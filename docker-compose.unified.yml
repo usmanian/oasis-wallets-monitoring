@@ -1,0 +1,134 @@
+services:
+  # ================================================
+  # DATABASE - PostgreSQL with TimescaleDB
+  # ================================================
+  postgres:
+    image: timescale/timescaledb:latest-pg15
+    container_name: oasis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: oasis_user
+      POSTGRES_PASSWORD: oasis_pass_123
+      POSTGRES_DB: oasis_wallets
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./backend/database/init:/docker-entrypoint-initdb.d
+    ports:
+      - "54320:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oasis_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - oasis-network
+
+  # ================================================
+  # CACHE & QUEUE - Redis
+  # ================================================
+  redis:
+    image: redis:7-alpine
+    container_name: oasis-redis
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - oasis-network
+
+  # ================================================
+  # BACKEND API - NestJS (Development Mode)
+  # ================================================
+  backend-api:
+    image: node:20-alpine
+    container_name: oasis-backend-api
+    working_dir: /app
+    command: sh -c "npm install && npm run start:dev"
+    environment:
+      - NODE_ENV=development
+      - PORT=4000
+      - DATABASE_URL=postgresql://oasis_user:oasis_pass_123@postgres:5432/oasis_wallets
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=dev_jwt_secret_change_in_production
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=oasis_user
+      - POSTGRES_PASSWORD=oasis_pass_123
+      - POSTGRES_DB=oasis_wallets
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./backend/api:/app
+      - backend-api-modules:/app/node_modules
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - oasis-network
+
+  # ================================================
+  # FRONTEND - Next.js (Development Mode)
+  # ================================================
+  frontend:
+    image: node:20-alpine
+    container_name: oasis-frontend
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=http://localhost:4000
+      - NEXT_PUBLIC_WS_URL=ws://localhost:4000
+    volumes:
+      - ./frontend:/app
+      - frontend-modules:/app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend-api
+    networks:
+      - oasis-network
+
+  # ================================================
+  # BLOCKCHAIN MONITOR (Simplified - Logs Only)
+  # ================================================
+  blockchain-monitor:
+    image: node:20-alpine
+    container_name: oasis-blockchain-monitor
+    working_dir: /app
+    command: sh -c "npm install && npm run start:dev"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://oasis_user:oasis_pass_123@postgres:5432/oasis_wallets
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./backend/blockchain-monitor:/app
+      - blockchain-monitor-modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - oasis-network
+
+networks:
+  oasis-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:
+  backend-api-modules:
+  frontend-modules:
+  blockchain-monitor-modules:

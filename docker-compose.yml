@@ -1,0 +1,266 @@
+version: '3.9'
+
+services:
+  # ================================================
+  # DATABASE - PostgreSQL with TimescaleDB
+  # ================================================
+  postgres:
+    image: timescale/timescaledb:latest-pg15
+    container_name: oasis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oasis_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
+      POSTGRES_DB: ${POSTGRES_DB:-oasis_wallets}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./backend/database/init:/docker-entrypoint-initdb.d
+    ports:
+      - "54320:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-oasis_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - oasis-network
+
+  # ================================================
+  # CACHE & QUEUE - Redis
+  # ================================================
+  redis:
+    image: redis:7-alpine
+    container_name: oasis-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - oasis-network
+
+  # ================================================
+  # BACKEND API - NestJS Main Service
+  # ================================================
+  backend-api:
+    build:
+      context: ./backend/api
+      dockerfile: Dockerfile
+    container_name: oasis-backend-api
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - PORT=${API_PORT:-4000}
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION=${JWT_EXPIRATION:-24h}
+    volumes:
+      - ./backend/api:/app
+      - /app/node_modules
+      - ./uploads:/app/uploads
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - oasis-network
+
+  # ================================================
+  # BLOCKCHAIN MONITOR SERVICE
+  # ================================================
+  blockchain-monitor:
+    build:
+      context: ./backend/blockchain-monitor
+      dockerfile: Dockerfile
+    container_name: oasis-blockchain-monitor
+    restart: unless-stopped
+    command: npm run start:dev
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - ETHERSCAN_API_KEY=${ETHERSCAN_API_KEY}
+      - ALCHEMY_API_KEY=${ALCHEMY_API_KEY}
+      - BSCSCAN_API_KEY=${BSCSCAN_API_KEY}
+      - POLYGONSCAN_API_KEY=${POLYGONSCAN_API_KEY}
+      - TRONGRID_API_KEY=${TRONGRID_API_KEY}
+      - TRONSCAN_API_KEY=${TRONSCAN_API_KEY}
+      - SNOWTRACE_API_KEY=${SNOWTRACE_API_KEY}
+      - ARBISCAN_API_KEY=${ARBISCAN_API_KEY}
+      - OPTIMISM_ETHERSCAN_API_KEY=${OPTIMISM_ETHERSCAN_API_KEY}
+      - BLOCKCHAIN_POLL_INTERVAL=${BLOCKCHAIN_POLL_INTERVAL:-30000}
+      - BLOCKCHAIN_CONFIRMATION_THRESHOLD=${BLOCKCHAIN_CONFIRMATION_THRESHOLD:-3}
+    volumes:
+      - ./backend/blockchain-monitor:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - oasis-network
+
+  # ================================================
+  # PLATFORM SYNC SERVICE
+  # ================================================
+  platform-sync:
+    build:
+      context: ./backend/platform-sync
+      dockerfile: Dockerfile
+    container_name: oasis-platform-sync
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - CASINO_DB_HOST=${CASINO_DB_HOST}
+      - CASINO_DB_PORT=${CASINO_DB_PORT:-5432}
+      - CASINO_DB_USER=${CASINO_DB_USER}
+      - CASINO_DB_PASSWORD=${CASINO_DB_PASSWORD}
+      - CASINO_DB_NAME=${CASINO_DB_NAME}
+      - CASINO_DB_ENABLED=${CASINO_DB_ENABLED:-false}
+      - CASINO_SYNC_INTERVAL=${CASINO_SYNC_INTERVAL:-300000}
+    volumes:
+      - ./backend/platform-sync:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - oasis-network
+
+  # ================================================
+  # RECONCILIATION ENGINE SERVICE
+  # ================================================
+  reconciliation-engine:
+    build:
+      context: ./backend/reconciliation-engine
+      dockerfile: Dockerfile
+    container_name: oasis-reconciliation-engine
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - RECONCILIATION_TIME_WINDOW=${RECONCILIATION_TIME_WINDOW:-3600000}
+      - RECONCILIATION_AMOUNT_TOLERANCE=${RECONCILIATION_AMOUNT_TOLERANCE:-0.01}
+      - RECONCILIATION_AUTO_MATCH=${RECONCILIATION_AUTO_MATCH:-true}
+      - RECONCILIATION_INTERVAL=${RECONCILIATION_INTERVAL:-60000}
+    volumes:
+      - ./backend/reconciliation-engine:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - oasis-network
+
+  # ================================================
+  # ALERT SERVICE
+  # ================================================
+  alert-service:
+    build:
+      context: ./backend/alert-service
+      dockerfile: Dockerfile
+    container_name: oasis-alert-service
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_URL=${REDIS_URL}
+      - EMAIL_ENABLED=${EMAIL_ENABLED:-true}
+      - EMAIL_HOST=${EMAIL_HOST}
+      - EMAIL_PORT=${EMAIL_PORT:-587}
+      - EMAIL_SECURE=${EMAIL_SECURE:-false}
+      - EMAIL_USER=${EMAIL_USER}
+      - EMAIL_PASSWORD=${EMAIL_PASSWORD}
+      - EMAIL_FROM=${EMAIL_FROM}
+      - EMAIL_TO=${EMAIL_TO}
+      - TELEGRAM_ENABLED=${TELEGRAM_ENABLED:-false}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - ALERT_LARGE_DEPOSIT_THRESHOLD=${ALERT_LARGE_DEPOSIT_THRESHOLD:-10000}
+      - ALERT_LARGE_WITHDRAWAL_THRESHOLD=${ALERT_LARGE_WITHDRAWAL_THRESHOLD:-5000}
+    volumes:
+      - ./backend/alert-service:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - oasis-network
+
+  # ================================================
+  # FRONTEND - Next.js Dashboard
+  # ================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    container_name: oasis-frontend
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+      - NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL:-ws://localhost:4000}
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend-api
+    networks:
+      - oasis-network
+
+  # ================================================
+  # REVERSE PROXY - NGINX
+  # ================================================
+  nginx:
+    image: nginx:alpine
+    container_name: oasis-nginx
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - frontend
+      - backend-api
+    networks:
+      - oasis-network
+
+networks:
+  oasis-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:

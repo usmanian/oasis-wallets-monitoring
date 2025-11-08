@@ -1,0 +1,36 @@
+{
+  "name": "oasis-wallet-monitoring-system",
+  "version": "1.0.0",
+  "description": "Crypto wallet monitoring and reconciliation system for casino deposits and withdrawals",
+  "private": true,
+  "scripts": {
+    "start": "docker-compose up -d",
+    "stop": "docker-compose down",
+    "restart": "docker-compose restart",
+    "logs": "docker-compose logs -f",
+    "logs:api": "docker-compose logs -f backend-api",
+    "logs:blockchain": "docker-compose logs -f blockchain-monitor",
+    "logs:reconciliation": "docker-compose logs -f reconciliation-engine",
+    "logs:frontend": "docker-compose logs -f frontend",
+    "build": "docker-compose build",
+    "build:nocache": "docker-compose build --no-cache",
+    "clean": "docker-compose down -v && rm -rf node_modules */node_modules",
+    "db:migrate": "docker-compose exec backend-api npm run migration:run",
+    "db:seed": "docker-compose exec backend-api npm run seed",
+    "setup": "cp .env.example .env && echo 'Created .env file. Please update with your configuration.'",
+    "health": "docker-compose ps"
+  },
+  "keywords": [
+    "crypto",
+    "wallet",
+    "monitoring",
+    "blockchain",
+    "reconciliation",
+    "casino",
+    "ethereum",
+    "bitcoin",
+    "bsc"
+  ],
+  "author": "Oasis Team",
+  "license": "MIT"
+}

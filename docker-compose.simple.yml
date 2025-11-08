@@ -1,0 +1,55 @@
+version: '3.9'
+
+services:
+  # ================================================
+  # DATABASE - PostgreSQL with TimescaleDB
+  # ================================================
+  postgres:
+    image: timescale/timescaledb:latest-pg15
+    container_name: oasis-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oasis_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
+      POSTGRES_DB: ${POSTGRES_DB:-oasis_wallets}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./backend/database/init:/docker-entrypoint-initdb.d
+    ports:
+      - "54320:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-oasis_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - oasis-network
+
+  # ================================================
+  # CACHE & QUEUE - Redis
+  # ================================================
+  redis:
+    image: redis:7-alpine
+    container_name: oasis-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - oasis-network
+
+networks:
+  oasis-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:

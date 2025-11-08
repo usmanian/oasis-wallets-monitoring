@@ -1,0 +1,332 @@
+================================================================================
+REQUEST: TRANSACTION DATA ACCESS FOR BLOCKCHAIN RECONCILIATION SYSTEM
+================================================================================
+
+PURPOSE:
+We're building a system to automatically match casino transactions with
+blockchain transactions to prevent fraud and ensure accuracy. We need
+read-only access to view transaction data.
+
+================================================================================
+SECTION 1: HOW CAN WE CONNECT?
+================================================================================
+
+Question 1: Which method can you provide?
+☐ Option A: Direct connection to your database (we'll connect directly to read data)
+☐ Option B: API endpoint (you give us a web URL we can call to get data)
+☐ Option C: Automated file exports (you send us files automatically - CSV or JSON)
+☐ Option D: Other method (please describe): ________________
+
+
+IF OPTION A (DATABASE), WE NEED:
+----------------------------------
+What type of database? (PostgreSQL / MySQL / SQL Server / Oracle / Other)
+Answer: ________________
+
+Server address (IP or domain name): ________________
+Port number: ________________
+Database name: ________________
+Read-only username: ________________
+Read-only password: ________________
+
+Do we need VPN access? (Yes / No): ________________
+  If yes, please provide VPN details: ________________
+
+Do we need SSL certificate? (Yes / No): ________________
+  If yes, please provide certificate file
+
+
+IF OPTION B (API), WE NEED:
+----------------------------------
+API base URL: ________________
+API key or authentication token: ________________
+API documentation link: ________________
+
+
+IF OPTION C (FILE EXPORT), WE NEED:
+----------------------------------
+How often will files be sent?
+(Real-time / Every 5 min / Hourly / Daily): ________________
+
+What format? (CSV / JSON / Excel / Other): ________________
+
+Where will files be sent?
+(SFTP / Email / Cloud Storage / Other): ________________
+
+
+================================================================================
+SECTION 2: WHAT DATA TABLES DO WE NEED ACCESS TO?
+================================================================================
+
+TABLE 1: TRANSACTIONS
+---------------------
+
+Question 2: What is the exact table name?
+Table name: ________________
+(example: "transactions", "player_transactions", "tx_history")
+
+
+Question 3: What are the column names for this information?
+
+Please fill in the column names from YOUR database:
+
+┌─────────────────────────────┬──────────────────────────┬─────────────────────┐
+│ Information We Need         │ Your Database Column Name│ Example Values      │
+├─────────────────────────────┼──────────────────────────┼─────────────────────┤
+│ Transaction ID              │ _____________            │ TX12345, 98765      │
+│ Player/User ID              │ _____________            │ PLAYER001, USER789  │
+│ Player Username             │ _____________            │ john_doe, player123 │
+│ Transaction Type            │ _____________            │ deposit, withdrawal │
+│ Amount                      │ _____________            │ 0.5, 100.00, 1.25   │
+│ Currency                    │ _____________            │ ETH, BTC, USDT, USD │
+│ Wallet Address              │ _____________            │ 0x742d35Cc663...    │
+│ Transaction Date/Time       │ _____________            │ 2025-11-07 10:30:00 │
+│ Status                      │ _____________            │ pending, completed  │
+│ Blockchain TX Hash          │ _____________            │ 0xabc123def456...   │
+│ Blockchain Network          │ _____________            │ ethereum, bsc       │
+│ Gas Fee                     │ _____________            │ 0.002, 0.0015       │
+│ Who Paid Fee                │ _____________            │ casino, player      │
+└─────────────────────────────┴──────────────────────────┴─────────────────────┘
+
+Question 4: Are there any other important columns we should know about?
+Additional columns: ________________
+
+
+TABLE 2: PLAYERS/USERS
+----------------------
+
+Question 5: What is the player/user table name?
+Table name: ________________
+
+Question 6: What are the column names?
+
+┌─────────────────────────────┬──────────────────────────┐
+│ Information We Need         │ Your Database Column Name│
+├─────────────────────────────┼──────────────────────────┤
+│ Player/User ID              │ _____________            │
+│ Username                    │ _____________            │
+│ Email (optional)            │ _____________            │
+│ Account Status              │ _____________            │
+│ Registration Date           │ _____________            │
+└─────────────────────────────┴──────────────────────────┘
+
+
+TABLE 3: WALLETS (IF SEPARATE TABLE)
+-------------------------------------
+
+Question 7: Do you have a separate wallet table? (Yes / No): ________________
+
+If yes:
+Table name: ________________
+
+┌─────────────────────────────┬──────────────────────────┐
+│ Information We Need         │ Your Database Column Name│
+├─────────────────────────────┼──────────────────────────┤
+│ Wallet ID                   │ _____________            │
+│ Player ID                   │ _____________            │
+│ Wallet Address              │ _____________            │
+│ Blockchain Network          │ _____________            │
+│ Currency                    │ _____________            │
+│ Is Active?                  │ _____________            │
+└─────────────────────────────┴──────────────────────────┘
+
+
+================================================================================
+SECTION 3: SAMPLE DATA (VERY IMPORTANT)
+================================================================================
+
+Question 8: Can you provide a sample query result?
+
+REQUEST: "Please send us the last 5 transactions in Excel/CSV format with
+all columns included"
+
+This helps us understand:
+✓ Exact column names
+✓ Data format (dates, numbers, text)
+✓ What values look like
+✓ If there are empty fields
+
+Please attach sample data file or paste below:
+________________
+
+
+================================================================================
+SECTION 4: HOW FRESH DOES DATA NEED TO BE?
+================================================================================
+
+Question 9: How often can we check for new transactions?
+☐ Real-time (we check every 30 seconds)
+☐ Every 5 minutes
+☐ Every 30 minutes
+☐ Every hour
+☐ Other: ________________
+
+Question 10: What's the maximum number of queries we can run per hour?
+Maximum queries: ________________ (or "unlimited" if no limit)
+
+Question 11: Can you send us notifications when new transactions occur?
+(Yes / No): ________________
+
+If yes, how? (Webhook / Email / Message Queue / Other): ________________
+
+
+================================================================================
+SECTION 5: HISTORICAL DATA
+================================================================================
+
+Question 12: Do we need access to past transactions? (Yes / No): ________________
+
+If yes:
+How far back?
+(Last 7 days / Last 30 days / Last 90 days / All history / Other): ________________
+
+Approximately how many transactions is that? ________________
+
+
+================================================================================
+SECTION 6: SECURITY & ACCESS
+================================================================================
+
+Question 13: What IP addresses should we provide for whitelisting?
+
+We will provide our server IP addresses for you to allow through your firewall.
+
+Can you whitelist IPs? (Yes / No): ________________
+
+Question 14: What security measures are required?
+☐ VPN connection
+☐ SSL/TLS encryption
+☐ SSH tunnel
+☐ IP whitelist only
+☐ API key authentication
+☐ Other: ________________
+
+Question 15: Will our queries be logged/monitored? (Yes / No): ________________
+
+Question 16: Are there any restrictions on:
+Query size (max rows per query): ________________
+Query complexity (what we can/cannot do): ________________
+Connection time limits: ________________
+
+
+================================================================================
+SECTION 7: TESTING BEFORE PRODUCTION
+================================================================================
+
+Question 17: Can you provide test/sandbox access first? (Yes / No): ________________
+
+If yes:
+Test database connection details: ________________
+Test data available? (Yes / No): ________________
+When can we start testing? ________________
+
+Question 18: Can we schedule a call/meeting to test the connection together?
+Preferred date/time: ________________
+Technical contact name: ________________
+Technical contact email: ________________
+Technical contact phone: ________________
+
+
+================================================================================
+SECTION 8: CHANGES & SUPPORT
+================================================================================
+
+Question 19: How will you notify us if:
+Database structure changes (columns added/removed): ________________
+Database will be down for maintenance: ________________
+Connection details change: ________________
+
+Question 20: What are your maintenance windows?
+Day(s): ________________
+Time: ________________
+Frequency: ________________
+
+Question 21: Who should we contact for technical issues?
+Primary contact: ________________
+Email: ________________
+Phone: ________________
+Backup contact: ________________
+
+
+================================================================================
+SECTION 9: COMPLIANCE & LEGAL
+================================================================================
+
+Question 22: Do we need to sign any agreements?
+☐ Data Processing Agreement (DPA)
+☐ Non-Disclosure Agreement (NDA)
+☐ Service Level Agreement (SLA)
+☐ Other: ________________
+
+Question 23: Are there data privacy requirements we must follow?
+☐ GDPR (EU privacy law)
+☐ CCPA (California privacy law)
+☐ Other: ________________
+
+Question 24: Can we store this data in our system? (Yes / No): ________________
+
+If yes:
+For how long? ________________
+Must it be encrypted? (Yes / No): ________________
+Must it be anonymized? (Yes / No): ________________
+
+
+================================================================================
+SECTION 10: TIMELINE
+================================================================================
+
+Question 25: When can we expect to receive this information?
+Expected date: ________________
+
+Question 26: When can access be granted?
+Expected date: ________________
+
+Question 27: Is there a go-live deadline we should be aware of?
+Deadline: ________________
+
+
+================================================================================
+WHAT HAPPENS NEXT
+================================================================================
+
+Once you provide this information:
+
+1. We'll set up the connection (usually takes 1-2 days)
+2. We'll test with sample data to make sure everything works
+3. We'll run a parallel test where we check data accuracy for a few days
+4. We'll schedule a review meeting to show you the system working
+5. We'll go live once you approve
+
+
+================================================================================
+OUR COMMITMENT TO YOU
+================================================================================
+
+✓ We will only READ data (never write, update, or delete)
+✓ We will monitor our queries to ensure we don't slow down your system
+✓ We will encrypt all data in transit and at rest
+✓ We will follow your security policies exactly
+✓ We will notify you immediately if we detect any issues
+
+
+================================================================================
+CONTACT INFORMATION
+================================================================================
+
+Please return this form with all answers filled in, or let's schedule a call
+to go through it together.
+
+YOUR CONTACT FOR THIS REQUEST:
+Your Name: ________________
+Your Email: ________________
+Your Phone: ________________
+Best time to reach you: ________________
+
+
+================================================================================
+END OF FORM
+================================================================================
+
+Feel free to copy this entire document and send it to the casino's data team.
+They should be able to fill it out and return it to you. Once you have their
+responses, share them with your development team for integration.
